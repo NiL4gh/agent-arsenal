@@ -1,6 +1,7 @@
 {
   "plugins": {
     "android-cli-plugin": {
+      "enabled": false,
       "installedFrom": {
         "id": "antigravity-plugins-official/plugin/android-cli-plugin",
         "marketplace": "antigravity-plugins-official",

@@ -11,6 +11,7 @@
       }
     },
     "sentry": {
+      "disabled": true,
       "command": "npx.cmd",
       "args": [
         "-y",
@@ -24,6 +25,7 @@
       }
     },
     "figma": {
+      "disabled": true,
       "command": "npx.cmd",
       "args": [
         "-y",
@@ -62,6 +64,7 @@
       ]
     },
     "photoshop": {
+      "disabled": true,
       "command": "npx.cmd",
       "args": [
         "-y",
@@ -78,12 +81,15 @@
       "url": "https://mcp.context7.com/mcp"
     },
     "cloudflare-docs": {
+      "disabled": true,
       "url": "https://docs.mcp.cloudflare.com/mcp"
     },
     "whop-docs": {
+      "disabled": true,
       "url": "https://docs.whop.com/mcp"
     },
     "supabase": {
+      "disabled": true,
       "url": "https://mcp.supabase.com/mcp?project_ref=${SUPABASE_PROJECT_REF}"
     },
     "playwright": {
@@ -97,6 +103,7 @@
       ]
     },
     "fiverr": {
+      "disabled": true,
       "url": "https://mcp.fiverr.com/mcp"
     }
   }

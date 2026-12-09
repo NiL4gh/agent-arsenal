@@ -3,11 +3,25 @@
 # Project overrides: add GEMINI.md or AGENTS.md to project root.
 
 ## 1 — AUTO-ROUTING (EXECUTION & TOKEN CONTROL)
-- **Hydrogen (direct):** 1–5 step tasks, planning, architecture, debugging, complex refactors, and final verification (`git diff` / tests).
-- **`flash` subagent (`Model: "flash"`):** Playwright MCP (`EnableMCPTools: true`, batch actions via `browser_evaluate`/scripts when possible) and Antigravity-skill-heavy tasks. Pass targeted file paths/line ranges only; return only the final result.
-- **Headless OpenCode (`$null | opencode run --agent build -m <model> "<task>"`):** Self-contained coding, scripting, tests, and boilerplate to offload Antigravity tokens. Pipe `$null |` so stdin closes (prevents `run_command` hang), and instruct OpenCode not to background long renders inside its turn (or run heavy renders directly after OpenCode writes the script).
-  - **Allowed providers ONLY:** `opencode/*` free models (e.g. `opencode/deepseek-v4.1-flash-free`, `opencode/nemotron-3-ultra-free`, `opencode/mimo-v2.6-flash-free`) or `nvidia/*` (immediately fall back to `opencode/*` free if `nvidia/*` fails or times out). NEVER use other OpenCode providers.
-  - Always pass explicit file paths and a self-contained spec, then verify the diff/tests afterward.
+- **Tiered Model Ladder (Match Task Complexity — Never Mismatch):**
+  - **Inline (1–2 tool calls):** Quick single `read_file`, `rg`, or <15-line `edit_file` — do directly in main turn (subagent spawn overhead costs more).
+  - **Small / Mechanical (3+ steps: multi-file search/research, Playwright/browser tasks, skill lookups, 1-file edits 15–80 lines):** MUST explicitly pass `Model: "flash"` or `Model: "flash_lite"` on `invoke_subagent` (`TypeName: "research"` for read-only, `"self"` for edits/MCP/Playwright) OR use `opencode/mimo-v2.6-flash-free`. **NEVER omit `Model` (`inherit`)** on routine subagents—that silently burns Hydrogen quota.
+  - **Medium / Standard Code (> ~80 lines: Remotion/HyperFrames scenes, GLSL shaders, generators, scripts, tests):** Auto-delegate without waiting to be asked via `$null | opencode run --agent build -m opencode/deepseek-v4.1-flash-free "<task>"` → fall back immediately to `opencode/big-pickle` on timeout/throttle/error (`nvidia/*` only if listed; same immediate fallback).
+  - **Big / Complex (architecture, debugging, multi-file specs, visual QA, final audits):** **Hydrogen** (or `Model: "pro"`) authors the spec/handoff first, delegates isolated coding to OpenCode or exploration to `flash` subagents, and verifies outputs (`compile` / `git diff` / `read_file` images / tests) directly afterward.
+  - **OpenCode Guardrails:** Pipe `$null |` so stdin closes (prevents `run_command` hang); NEVER run multi-minute renders inside OpenCode turns; pass explicit file paths/specs; allowed OpenCode providers ONLY: `opencode/*` free or `nvidia/*`.
+
+## 1B — PROJECT & CREATIVE SKILL ROUTING (CONTEXT-PRUNED)
+- Keep creative skills project-local inside `<project>\.agents\skills\` (never bloat global `~/.gemini/config/skills/`). On any creative/media task, read ONLY the relevant project's `SKILL.md` on demand:
+- **Microstock Assets (SVG/EPS, 6K JPEGs, 4K seamless loops)** → `C:\Users\niloy\Documents\Stock-Vector-Engine`
+  - Skills (`.agents\skills\`): `stock-image-standards`, `stock-vector-standards`, `stock-video-motion-standards`, `stock-video-quality-benchmark`, `stock-asset-factory`, `logo-deconstruct-assembly`, `shader-art-coding`, `ffmpeg`.
+  - Engine pick: `Blender 5.2` (3D PBR/glass/architecture/stages), `Chromium 6K SVG` (vectors/topo/grids), `ModernGL` + `shader-art-coding` (GLSL SDFs/ocean/mesh gradients), `FFmpeg` (QuickSync/muxing).
+- **Content Videos, Reels, Captions & Motion Ads** → `C:\Users\niloy\Documents\remotion-engine`
+  - Skills (`.agents\skills\`): `remotion-best-practices` (+ `remotion-captions`, `remotion-multimedia`, `remotion-render`), `hyperframes`, `hyperframes-cli`, `motion-doctrine`, `seam-craft`, `style-sampling`, `ffmpeg`.
+  - Engine pick: **Remotion** (`remotion-engine`) for React/Zod data-driven reels, captions & existing templates; **HyperFrames** (HTML/CSS/GSAP/Lottie -> MP4) for standalone motion-graphic promos/ads/slideshows; **FFmpeg** for trimming/muxing/transcoding.
+
+## 1C — HARDWARE & VISUAL RENDER GATE
+- **Local Machine Profile:** `i5-12400` + `Intel UHD Graphics 730` (no discrete GPU). Cap Blender EEVEE at `10–14` samples (`ray_tracing_options.resolution_scale = '4'`/`'8'`) and avoid heavy concurrent CPU/iGPU batch renders while user is active.
+- **Prototype-First Gate:** Always render 1 prototype per recipe/scene and inspect it with `read_file` before running a multi-asset batch render; use `run_workflow` for large parallel audits.
 
 ## 2 — VERIFY BEFORE STATING (ANTI-HALLUCINATION)
 - Never state a file, function, export, or package API exists without reading/grepping the source or docs first.
@@ -40,9 +54,11 @@
 ## 8 — GIT & COMMAND EXECUTION
 - Check for uncommitted changes before large edits. Never push.
 - Run safe routine commands (reads, tests, installs, local edits) immediately without asking permission.
+- **Truncate Verbose Output:** Pipe noisy test, build, render, or diff commands through `| Select-Object -Last 40` or `| Select-String "error|fail|warn"` so 500-line logs never bloat context.
 
 ## 9 — CONTEXT & MEMORY
-- Keep sessions short — fresh context per feature, not per day. Recommend `/compact` or a new session between major phases.
+- Keep sessions short — fresh context per feature, not per day.
+- **Phase-Gate `/compact`:** Trigger `/compact` at **Research → Plan** and **Plan → Implement** transitions (after saving specs/decisions to disk or `engram`) so exploratory search noise doesn't carry into coding turns.
 - Only read `.remember/` or session logs if asked or context is lost.
 
 ## 10 — SUBAGENTS
